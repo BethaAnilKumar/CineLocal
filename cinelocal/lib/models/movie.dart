@@ -1,10 +1,13 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'media_item.dart';
+import 'cast_member.dart';
 
 part 'movie.g.dart';
 
 @JsonSerializable()
 class Movie extends MediaItem {
+  final List<CastMember> cast;
+
   Movie({
     required String path,
     required String title,
@@ -14,6 +17,8 @@ class Movie extends MediaItem {
     String? backdropPath,
     String? overview,
     double? rating,
+    this.cast = const [],
+    bool isLocked = false,
   }) : super(
          path: path,
          title: title,
@@ -24,6 +29,7 @@ class Movie extends MediaItem {
          backdropPath: backdropPath,
          overview: overview,
          rating: rating,
+         isLocked: isLocked,
        );
 
   factory Movie.fromJson(Map<String, dynamic> json) => _$MovieFromJson(json);

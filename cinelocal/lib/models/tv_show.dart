@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'media_item.dart';
 import 'episode.dart';
+import 'cast_member.dart';
 
 part 'tv_show.g.dart';
 
@@ -13,6 +14,8 @@ class TVShow extends MediaItem {
   // Let's store grouped seasons internally or compute them?
   // For serialization, storing episodes is fine.
 
+  final List<CastMember> cast;
+
   TVShow({
     required String path, // usually root folder of the show
     required String title,
@@ -23,6 +26,8 @@ class TVShow extends MediaItem {
     String? overview,
     double? rating,
     this.episodes = const [],
+    this.cast = const [],
+    bool isLocked = false,
   }) : super(
          path: path,
          title: title,
@@ -33,6 +38,7 @@ class TVShow extends MediaItem {
          backdropPath: backdropPath,
          overview: overview,
          rating: rating,
+         isLocked: isLocked,
        );
 
   factory TVShow.fromJson(Map<String, dynamic> json) => _$TVShowFromJson(json);

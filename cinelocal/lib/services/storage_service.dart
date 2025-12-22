@@ -97,4 +97,17 @@ class StorageService {
     if (_appDataDir == null) throw Exception("StorageService not initialized");
     return File(p.join(_appDataDir!.path, 'cache', relativePath));
   }
+
+  Future<void> clearCache() async {
+    if (_appDataDir == null) return;
+    final cacheDir = Directory(p.join(_appDataDir!.path, 'cache'));
+    if (await cacheDir.exists()) {
+      try {
+        await cacheDir.delete(recursive: true);
+        await cacheDir.create();
+      } catch (e) {
+        debugPrint("Error clearing cache: $e");
+      }
+    }
+  }
 }

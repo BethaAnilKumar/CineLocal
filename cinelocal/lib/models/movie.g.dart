@@ -15,6 +15,12 @@ Movie _$MovieFromJson(Map<String, dynamic> json) => Movie(
   backdropPath: json['backdropPath'] as String?,
   overview: json['overview'] as String?,
   rating: (json['rating'] as num?)?.toDouble(),
+  cast:
+      (json['cast'] as List<dynamic>?)
+          ?.map((e) => CastMember.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  isLocked: json['isLocked'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$MovieToJson(Movie instance) => <String, dynamic>{
@@ -26,4 +32,6 @@ Map<String, dynamic> _$MovieToJson(Movie instance) => <String, dynamic>{
   'backdropPath': instance.backdropPath,
   'overview': instance.overview,
   'rating': instance.rating,
+  'isLocked': instance.isLocked,
+  'cast': instance.cast,
 };

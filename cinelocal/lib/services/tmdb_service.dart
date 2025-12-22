@@ -145,6 +145,30 @@ class TmdbService {
     return data;
   }
 
+  Future<List<Map<String, dynamic>>> searchMovies(String query) async {
+    try {
+      final res = await _fetch('/search/movie', {'query': query});
+      if (res != null && res['results'] != null) {
+        return List<Map<String, dynamic>>.from(res['results']);
+      }
+    } catch (e) {
+      debugPrint("Search movie list error: $e");
+    }
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> searchShows(String query) async {
+    try {
+      final res = await _fetch('/search/tv', {'query': query});
+      if (res != null && res['results'] != null) {
+        return List<Map<String, dynamic>>.from(res['results']);
+      }
+    } catch (e) {
+      debugPrint("Search show list error: $e");
+    }
+    return [];
+  }
+
   Future<int?> _searchMovie(String title, int? year) async {
     // Check search cache? "movie_search_..."
     try {

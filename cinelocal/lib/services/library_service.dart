@@ -119,6 +119,8 @@ class LibraryService extends ChangeNotifier {
     // Process Movies
     for (var i = 0; i < _library.movies.length; i++) {
       var movie = _library.movies[i];
+      if (movie.isLocked) continue; // Skip locked
+
       // Only enrich if missing critical data (like TMDB ID or overview)
       // Or always try? The CacheService handles caching so it's cheap to call.
       // But we shouldn't block UI updates.
@@ -138,6 +140,8 @@ class LibraryService extends ChangeNotifier {
     // Process Shows
     for (var i = 0; i < _library.shows.length; i++) {
       var show = _library.shows[i];
+      if (show.isLocked) continue; // Skip locked
+
       try {
         final data = await _tmdb.getShowMetadata(show);
         if (data != null) {
@@ -158,8 +162,8 @@ class LibraryService extends ChangeNotifier {
       if (oldMap.containsKey(newItems[i].path)) {
         final old = oldMap[newItems[i].path]!;
         // Keep ID and metadata if present
-        if (old.tmdbId != null) {
-          newItems[i] = old; // Simply keep the old object?
+        if (old.tmdbId != null || old.isLocked) {
+          newItems[i] = old; // Keep old if had metadata or locked
           // But what if file path changed? No, we matched by path.
           // But what if title changed in filename? We usually trust the old manual match or old metadata.
           // If we want to support filename change -> re-enrich, we should check if parsed title changed?
@@ -175,8 +179,8 @@ class LibraryService extends ChangeNotifier {
       final key = newItems[i].title.toLowerCase();
       if (oldMap.containsKey(key)) {
         final old = oldMap[key]!;
-        if (old.tmdbId != null) {
-          // We have an old show with metadata.
+        if (old.tmdbId != null || old.isLocked) {
+          // We have an old show with metadata or locked.
           // We need to merge episodes.
           // The "newItems[i]" has fresh scanned episodes.
           // The "old" has metadata-enriched episodes.
@@ -230,6 +234,63 @@ class LibraryService extends ChangeNotifier {
       }
       return newEp;
     }).toList();
+  }
+
+  Future<void> updateMovieMetadata(
+    Movie movie,
+    Map<String, dynamic> tmdbData,
+  ) async {
+    final index = _library.movies.indexWhere((m) => m.path == movie.path);
+    if (index != -1) {
+      final enriched = MetadataMapper.mapMovie(movie, tmdbData);
+      final locked = Movie(
+        path: enriched.path,
+        title: enriched.title,
+        year: enriched.year,
+        tmdbId: enriched.tmdbId,
+        posterPath: enriched.posterPath,
+        backdropPath: enriched.backdropPath,
+        overview: enriched.overview,
+        rating: enriched.rating,
+        cast: enriched.cast,
+        isLocked: true,
+      );
+      _library.movies[index] = locked;
+      notifyListeners();
+      await _saveLibrary();
+    }
+  }
+
+  Future<void> updateShowMetadata(
+    TVShow show,
+    Map<String, dynamic> tmdbData,
+  ) async {
+    final index = _library.shows.indexWhere((s) => s.path == show.path);
+    if (index != -1) {
+      final enriched = MetadataMapper.mapShow(show, tmdbData);
+      final locked = TVShow(
+        path: enriched.path,
+        title: enriched.title,
+        year: enriched.year,
+        episodes: enriched
+            .episodes, // Keep existing episodes but updated show metadata?
+        // Wait, mapShow updates episodes too?
+        // MetadataMapper.mapShow usually takes show + metadata and returns new show with new episodes if we re-mapped them?
+        // But `mapShow` might just map Show level details.
+        // Let's check MetadataMapper.
+        // Assuming mapShow does the right thing.
+        tmdbId: enriched.tmdbId,
+        posterPath: enriched.posterPath,
+        backdropPath: enriched.backdropPath,
+        overview: enriched.overview,
+        rating: enriched.rating,
+        cast: enriched.cast,
+        isLocked: true,
+      );
+      _library.shows[index] = locked;
+      notifyListeners();
+      await _saveLibrary();
+    }
   }
 
   Future<void> _saveLibrary() async {

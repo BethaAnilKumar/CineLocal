@@ -64,4 +64,53 @@ class CacheService {
     }
     return null;
   }
+
+  /// Downloads and caches a high-quality backdrop.
+  /// Tries 'original', then 'w1280', then 'w780'.
+  Future<File?> getBackdropFile(String path, String type, int tmdbId) async {
+    final cleanPath = path.startsWith('/') ? path.substring(1) : path;
+
+    // We strictly use the tmdbId for naming to ensure one version per movie/show
+    // Structure: cache/backdrops/{type}/{tmdbId}.jpg
+    final filename = 'backdrops/$type/$tmdbId.jpg';
+    final file = _storage.getCacheFile(filename);
+
+    if (await file.exists()) {
+      return file;
+    }
+
+    // Ensure directory exists
+    await file.parent.create(recursive: true);
+
+    // Download Logic with Fallbacks
+    final sizes = ['original', 'w1280', 'w780'];
+
+    for (final size in sizes) {
+      try {
+        final url = Uri.parse('https://image.tmdb.org/t/p/$size/$cleanPath');
+        debugPrint("Attempting download backdrop ($size): $url");
+
+        final request = await HttpClient().getUrl(url);
+        final response = await request.close();
+
+        if (response.statusCode == 200) {
+          await response.pipe(file.openWrite());
+          debugPrint("Successfully downloaded backdrop: $filename ($size)");
+          return file;
+        } else {
+          debugPrint(
+            "Failed to download backdrop ($size): ${response.statusCode}",
+          );
+        }
+      } catch (e) {
+        debugPrint("Error downloading backdrop ($size): $e");
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> clearCache() async {
+    await _storage.clearCache();
+  }
 }

@@ -57,4 +57,9 @@ class SettingsService extends ChangeNotifier {
     _settings = _settings.copyWith(rememberLastPlayer: value);
     await _save();
   }
+
+  Future<void> setLastPlayerPath(String path) async {
+    _settings = _settings.copyWith(lastPlayerPath: path);
+    await _save();
+  }
 }

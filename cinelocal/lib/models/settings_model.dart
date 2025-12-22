@@ -7,8 +7,7 @@ class SettingsModel {
   List<String> libraryFolders;
   String? tmdbApiKey;
   bool rememberLastPlayer;
-  String?
-  lastPlayerPath; // Optional: if we ever want to store specific player path
+  String? lastPlayerPath;
 
   // Cache config could go here, but prompt says "Clear metadata cache" in settings screen,
   // so maybe just global cache valid flag? Or hardcoded 7 days.

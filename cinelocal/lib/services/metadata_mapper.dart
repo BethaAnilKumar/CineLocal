@@ -1,6 +1,7 @@
 import '../models/movie.dart';
 import '../models/tv_show.dart';
 import '../models/episode.dart';
+import '../models/cast_member.dart';
 
 class MetadataMapper {
   static Movie mapMovie(Movie movie, Map<String, dynamic> data) {
@@ -13,7 +14,24 @@ class MetadataMapper {
       backdropPath: data['backdrop_path'],
       overview: data['overview'],
       rating: (data['vote_average'] as num?)?.toDouble(),
+      cast: _mapCast(data['credits']),
     );
+  }
+
+  static List<CastMember> _mapCast(dynamic credits) {
+    if (credits == null || credits['cast'] == null) return [];
+    final list = credits['cast'] as List;
+    return list
+        .take(10)
+        .map(
+          (c) => CastMember(
+            id: c['id'],
+            name: c['name'],
+            character: c['character'] ?? '',
+            profilePath: c['profile_path'],
+          ),
+        )
+        .toList();
   }
 
   static TVShow mapShow(TVShow show, Map<String, dynamic> data) {
@@ -27,7 +45,9 @@ class MetadataMapper {
       backdropPath: data['backdrop_path'],
       overview: data['overview'],
       rating: (data['vote_average'] as num?)?.toDouble(),
+
       episodes: _mapEpisodes(show.episodes, data),
+      cast: _mapCast(data['credits']),
     );
     return updatedShow;
   }

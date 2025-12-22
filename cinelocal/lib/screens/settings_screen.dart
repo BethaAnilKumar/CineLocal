@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/settings_service.dart';
 import '../services/library_service.dart';
+import '../services/cache_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -73,6 +74,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Scanning started...')),
               );
+            },
+          ),
+
+          const Divider(),
+          _buildSectionHeader('Playback'),
+          SwitchListTile(
+            title: const Text('Remember Last Player'),
+            subtitle: const Text('Always use the last selected video player'),
+            value: settings.settings.rememberLastPlayer,
+            onChanged: (val) => settings.setRememberLastPlayer(val),
+          ),
+
+          const Divider(),
+          _buildSectionHeader('Storage'),
+          ListTile(
+            title: const Text('Clear Cache'),
+            subtitle: const Text('Remove downloaded images and metadata'),
+            leading: const Icon(Icons.delete_outline),
+            onTap: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Clear Cache?'),
+                  content: const Text(
+                    'This will remove all downloaded images and metadata. They will be re-downloaded as needed.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Clear'),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm == true && context.mounted) {
+                await context.read<CacheService>().clearCache();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Cache cleared')),
+                  );
+                }
+              }
             },
           ),
 

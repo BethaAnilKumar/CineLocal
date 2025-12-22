@@ -12,6 +12,7 @@ abstract class MediaItem {
   final String? backdropPath;
   final String? overview;
   final double? rating;
+  final bool isLocked;
 
   MediaItem({
     required this.path,
@@ -23,5 +24,6 @@ abstract class MediaItem {
     this.backdropPath,
     this.overview,
     this.rating,
+    this.isLocked = false,
   });
 }

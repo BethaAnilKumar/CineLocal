@@ -10,7 +10,7 @@ import 'services/cache_service.dart';
 import 'services/tmdb_service.dart';
 import 'services/watch_state_service.dart';
 import 'services/playback_service.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_layout.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -70,7 +70,9 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => WatchStateService(storageService)..init(),
         ),
-        Provider(create: (_) => PlaybackService()),
+        ProxyProvider<SettingsService, PlaybackService>(
+          update: (_, settings, __) => PlaybackService(settings),
+        ),
       ],
       child: const CineLocalApp(),
     ),
@@ -94,7 +96,7 @@ class CineLocalApp extends StatelessWidget {
           surface: const Color(0xFF121212), // Deep dark background
         ),
       ),
-      home: const HomeScreen(),
+      home: const MainLayout(),
     );
   }
 }

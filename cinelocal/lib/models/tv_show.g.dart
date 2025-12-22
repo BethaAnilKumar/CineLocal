@@ -20,6 +20,12 @@ TVShow _$TVShowFromJson(Map<String, dynamic> json) => TVShow(
           ?.map((e) => Episode.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+  cast:
+      (json['cast'] as List<dynamic>?)
+          ?.map((e) => CastMember.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  isLocked: json['isLocked'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$TVShowToJson(TVShow instance) => <String, dynamic>{
@@ -31,5 +37,7 @@ Map<String, dynamic> _$TVShowToJson(TVShow instance) => <String, dynamic>{
   'backdropPath': instance.backdropPath,
   'overview': instance.overview,
   'rating': instance.rating,
+  'isLocked': instance.isLocked,
   'episodes': instance.episodes,
+  'cast': instance.cast,
 };
