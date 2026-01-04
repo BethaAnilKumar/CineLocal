@@ -12,10 +12,27 @@ class MetadataMapper {
       tmdbId: data['id'],
       posterPath: data['poster_path'],
       backdropPath: data['backdrop_path'],
+      logoPath: _extractLogo(data),
       overview: data['overview'],
       rating: (data['vote_average'] as num?)?.toDouble(),
       cast: _mapCast(data['credits']),
     );
+  }
+
+  static String? _extractLogo(Map<String, dynamic> data) {
+    if (data['images'] != null && data['images']['logos'] != null) {
+      final logos = data['images']['logos'] as List;
+      if (logos.isNotEmpty) {
+        // Try to find English logo, else take first
+        final enLogo = logos.firstWhere(
+          (l) => l['iso_639_1'] == 'en',
+          orElse: () => null,
+        );
+        if (enLogo != null) return enLogo['file_path'];
+        return logos.first['file_path'];
+      }
+    }
+    return null;
   }
 
   static List<CastMember> _mapCast(dynamic credits) {
@@ -43,6 +60,7 @@ class MetadataMapper {
       tmdbId: data['id'],
       posterPath: data['poster_path'],
       backdropPath: data['backdrop_path'],
+      logoPath: _extractLogo(data),
       overview: data['overview'],
       rating: (data['vote_average'] as num?)?.toDouble(),
 

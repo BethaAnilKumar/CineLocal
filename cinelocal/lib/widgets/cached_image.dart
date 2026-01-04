@@ -7,12 +7,14 @@ class CachedImage extends StatelessWidget {
   final String? path;
   final String size;
   final BoxFit fit;
+  final Alignment alignment;
 
   const CachedImage({
     super.key,
     required this.path,
     this.size = 'w342',
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
   });
 
   @override
@@ -32,6 +34,7 @@ class CachedImage extends StatelessWidget {
           return Image.file(
             snapshot.data!,
             fit: fit,
+            alignment: alignment,
             errorBuilder: (_, __, ___) => Container(
               color: Colors.grey[900],
               child: const Icon(Icons.broken_image),

@@ -36,7 +36,10 @@ class TmdbService {
     var data = await _cache.getMetadata(cacheKey);
 
     if (data == null) {
-      data = await _fetch('/movie/$tmdbId', {'append_to_response': 'credits'});
+      data = await _fetch('/movie/$tmdbId', {
+        'append_to_response': 'credits,images',
+        'include_image_language': 'en,null',
+      });
       if (data != null) {
         await _cache.saveMetadata(cacheKey, data);
       }
@@ -67,8 +70,11 @@ class TmdbService {
     final cacheKey = 'movie_$tmdbId';
     var data = await _cache.getMetadata(cacheKey);
 
-    if (data == null) {
-      data = await _fetch('/movie/$tmdbId', {'append_to_response': 'credits'});
+    if (data == null || data['images'] == null) {
+      data = await _fetch('/movie/$tmdbId', {
+        'append_to_response': 'credits,images',
+        'include_image_language': 'en,null',
+      });
       if (data != null) {
         await _cache.saveMetadata(cacheKey, data);
       }
@@ -93,7 +99,7 @@ class TmdbService {
     final cacheKey = 'tv_$tmdbId';
     var data = await _cache.getMetadata(cacheKey);
 
-    if (data == null) {
+    if (data == null || data['images'] == null) {
       // Optimized call: get show details AND season details
       // We need to know how many seasons to append?
       // First call: just details to get season numbers?
@@ -128,12 +134,16 @@ class TmdbService {
       // 1. Identify local seasons.
       Set<int> localSeasons = show.episodes.map((e) => e.seasonNumber).toSet();
       String append = localSeasons.map((s) => 'season/$s').join(',');
-      if (append.isNotEmpty)
-        append += ',credits';
-      else
-        append = 'credits';
+      if (append.isNotEmpty) {
+        append += ',credits,images';
+      } else {
+        append = 'credits,images';
+      }
 
-      data = await _fetch('/tv/$tmdbId', {'append_to_response': append});
+      data = await _fetch('/tv/$tmdbId', {
+        'append_to_response': append,
+        'include_image_language': 'en,null',
+      });
       if (data != null) {
         await _cache.saveMetadata(cacheKey, data);
       }
@@ -146,25 +156,17 @@ class TmdbService {
   }
 
   Future<List<Map<String, dynamic>>> searchMovies(String query) async {
-    try {
-      final res = await _fetch('/search/movie', {'query': query});
-      if (res != null && res['results'] != null) {
-        return List<Map<String, dynamic>>.from(res['results']);
-      }
-    } catch (e) {
-      debugPrint("Search movie list error: $e");
+    final res = await _fetch('/search/movie', {'query': query});
+    if (res != null && res['results'] != null) {
+      return List<Map<String, dynamic>>.from(res['results']);
     }
     return [];
   }
 
   Future<List<Map<String, dynamic>>> searchShows(String query) async {
-    try {
-      final res = await _fetch('/search/tv', {'query': query});
-      if (res != null && res['results'] != null) {
-        return List<Map<String, dynamic>>.from(res['results']);
-      }
-    } catch (e) {
-      debugPrint("Search show list error: $e");
+    final res = await _fetch('/search/tv', {'query': query});
+    if (res != null && res['results'] != null) {
+      return List<Map<String, dynamic>>.from(res['results']);
     }
     return [];
   }
@@ -209,16 +211,14 @@ class TmdbService {
       queryParameters: {'api_key': _apiKey, 'language': 'en-US', ...?params},
     );
 
-    try {
-      final response = await http.get(uri);
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        debugPrint("TMDB Error ${response.statusCode}: ${response.body}");
-      }
-    } catch (e) {
-      debugPrint("TMDB Network Error: $e");
+    // No try-catch here - let caller handle network errors
+    final response = await http.get(uri).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      debugPrint("TMDB Error ${response.statusCode}: ${response.body}");
+      throw Exception("TMDB Error ${response.statusCode}");
     }
-    return null;
   }
 }

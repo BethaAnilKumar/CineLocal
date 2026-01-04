@@ -133,22 +133,38 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        widget.movie.title,
-                                        style: textTheme.headlineMedium
-                                            ?.copyWith(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w800,
-                                              height: 1.1,
-                                              shadows: [
-                                                const Shadow(
-                                                  blurRadius: 10,
-                                                  color: Colors.black87,
-                                                  offset: Offset(0, 2),
-                                                ),
-                                              ],
-                                            ),
-                                      ),
+                                      if (widget.movie.logoPath != null)
+                                        Container(
+                                          constraints: const BoxConstraints(
+                                            maxHeight: 100,
+                                            maxWidth: 280,
+                                          ),
+                                          margin: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
+                                          child: CachedImage(
+                                            path: widget.movie.logoPath,
+                                            fit: BoxFit.contain,
+                                            alignment: Alignment.centerLeft,
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          widget.movie.title,
+                                          style: textTheme.headlineMedium
+                                              ?.copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w800,
+                                                height: 1.1,
+                                                shadows: [
+                                                  const Shadow(
+                                                    blurRadius: 10,
+                                                    color: Colors.black87,
+                                                    offset: Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                        ),
                                       const SizedBox(height: 12),
                                       Row(
                                         children: [

@@ -10,6 +10,7 @@ abstract class MediaItem {
   final int? tmdbId;
   final String? posterPath;
   final String? backdropPath;
+  final String? logoPath;
   final String? overview;
   final double? rating;
   final bool isLocked;
@@ -22,6 +23,7 @@ abstract class MediaItem {
     this.tmdbId,
     this.posterPath,
     this.backdropPath,
+    this.logoPath,
     this.overview,
     this.rating,
     this.isLocked = false,

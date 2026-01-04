@@ -13,6 +13,7 @@ Movie _$MovieFromJson(Map<String, dynamic> json) => Movie(
   tmdbId: (json['tmdbId'] as num?)?.toInt(),
   posterPath: json['posterPath'] as String?,
   backdropPath: json['backdropPath'] as String?,
+  logoPath: json['logoPath'] as String?,
   overview: json['overview'] as String?,
   rating: (json['rating'] as num?)?.toDouble(),
   cast:
@@ -30,6 +31,7 @@ Map<String, dynamic> _$MovieToJson(Movie instance) => <String, dynamic>{
   'tmdbId': instance.tmdbId,
   'posterPath': instance.posterPath,
   'backdropPath': instance.backdropPath,
+  'logoPath': instance.logoPath,
   'overview': instance.overview,
   'rating': instance.rating,
   'isLocked': instance.isLocked,

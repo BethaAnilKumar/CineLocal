@@ -134,19 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     context.read<LibraryService>().refreshLibrary();
                   },
                 ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.settings_rounded,
-                    color: Colors.white70,
-                  ),
-                  tooltip: 'Settings',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    );
-                  },
-                ),
               ],
             ),
           ),

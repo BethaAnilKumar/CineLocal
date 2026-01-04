@@ -40,6 +40,7 @@ class _ManualSearchDialogState extends State<ManualSearchDialog> {
     if (_controller.text.isEmpty) return;
 
     setState(() => _isLoading = true);
+    _results = []; // Clear previous results
 
     try {
       final tmdb = context.read<TmdbService>();
@@ -54,18 +55,17 @@ class _ManualSearchDialogState extends State<ManualSearchDialog> {
       if (mounted) {
         setState(() {
           _results = results;
-          _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _results = [];
-        });
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Search failed: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
     }
   }
