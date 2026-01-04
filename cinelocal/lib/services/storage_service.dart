@@ -20,24 +20,18 @@ class StorageService {
     if (_appDataDir != null) return;
 
     try {
-      final appSupportDir = await getApplicationSupportDirectory();
-      // On Windows, getApplicationSupportDirectory usually points to AppData/Roaming/com.betha/cinelocal
-      // The prompt specifically asked for %AppData%/CineLocal/
-      // So we might need to adjust manually if we want strictly that, but strictly speaking
-      // getApplicationSupportDirectory is the "correct" way in Flutter.
-      // However, to match the prompt exactly: "%AppData%/CineLocal/"
-
-      // Let's check environment variable for APPDATA on Windows
       if (Platform.isWindows) {
-        final appData = Platform.environment['APPDATA'];
-        if (appData != null) {
-          _appDataDir = Directory(p.join(appData, 'CineLocal'));
+        // Goal: C:\Users\<User>\AppData\Roaming\CineLocal\
+        final appDataEnv = Platform.environment['APPDATA'];
+
+        if (appDataEnv != null) {
+          _appDataDir = Directory(p.join(appDataEnv, 'CineLocal'));
         } else {
-          // Fallback
-          _appDataDir = appSupportDir;
+          // Fallback if APPDATA is missing: use path_provider's default
+          _appDataDir = await getApplicationSupportDirectory();
         }
       } else {
-        _appDataDir = appSupportDir;
+        _appDataDir = await getApplicationSupportDirectory();
       }
 
       if (!await _appDataDir!.exists()) {
@@ -51,9 +45,11 @@ class StorageService {
       await Directory(
         p.join(_appDataDir!.path, 'cache', 'images', 'backdrops'),
       ).create(recursive: true);
-      await Directory(p.join(_appDataDir!.path, 'cache', 'episodes')).create(
-        recursive: true,
-      ); // For episodes images if needed, or just flat structure
+      await Directory(
+        p.join(_appDataDir!.path, 'cache', 'episodes'),
+      ).create(recursive: true);
+
+      debugPrint("Storage path initialized: ${_appDataDir!.path}");
     } catch (e) {
       debugPrint('Error initializing storage: $e');
       rethrow;
