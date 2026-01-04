@@ -204,6 +204,8 @@ class TmdbService {
     return null;
   }
 
+  final http.Client _client = http.Client();
+
   Future<dynamic> _fetch(String endpoint, [Map<String, String>? params]) async {
     if (_apiKey == null) return null;
 
@@ -211,14 +213,47 @@ class TmdbService {
       queryParameters: {'api_key': _apiKey, 'language': 'en-US', ...?params},
     );
 
-    // No try-catch here - let caller handle network errors
-    final response = await http.get(uri).timeout(const Duration(seconds: 10));
+    int attempts = 0;
+    const maxAttempts = 3;
 
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
-    } else {
-      debugPrint("TMDB Error ${response.statusCode}: ${response.body}");
-      throw Exception("TMDB Error ${response.statusCode}");
+    while (attempts < maxAttempts) {
+      try {
+        // Increased timeout to 30 seconds
+        final response = await _client
+            .get(uri)
+            .timeout(const Duration(seconds: 30));
+
+        if (response.statusCode == 200) {
+          return jsonDecode(response.body);
+        } else if (response.statusCode == 429) {
+          // Rate limit - wait longer
+          debugPrint("TMDB Rate Limit reached. Retrying...");
+          await Future.delayed(Duration(seconds: 2 * (attempts + 1)));
+          attempts++;
+          continue;
+        } else {
+          debugPrint("TMDB Error ${response.statusCode}: ${response.body}");
+          // For 4xx errors (client errors), retrying might not help usually,
+          // but if it's 429 we handled it.
+          // For 5xx, we retry.
+          if (response.statusCode >= 500) {
+            throw http.ClientException("Server Error");
+          }
+          throw Exception("TMDB Error ${response.statusCode}");
+        }
+      } catch (e) {
+        attempts++;
+        debugPrint("TMDB Fetch attempt $attempts failed: $e");
+        if (attempts >= maxAttempts) {
+          // If it was a timeout, rethrow or return null?
+          // Since the callers expect exceptions to look like "Search movie error: ...",
+          // rethrowing is fine as it will be caught by the caller.
+          rethrow;
+        }
+        // Exponential backoff
+        await Future.delayed(Duration(seconds: 2 * attempts));
+      }
     }
+    return null;
   }
 }

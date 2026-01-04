@@ -9,6 +9,8 @@ class CacheService {
 
   CacheService(this._storage);
 
+  final HttpClient _client = HttpClient();
+
   Future<dynamic> getMetadata(String cacheKey) async {
     final file = _storage.getCacheFile('tmdb_$cacheKey.json');
     if (!await file.exists()) return null;
@@ -52,7 +54,7 @@ class CacheService {
     // Download
     try {
       final url = Uri.parse('https://image.tmdb.org/t/p/$size/$cleanPath');
-      final request = await HttpClient().getUrl(url);
+      final request = await _client.getUrl(url);
       final response = await request.close();
       if (response.statusCode == 200) {
         await response.pipe(file.openWrite());
@@ -110,7 +112,7 @@ class CacheService {
         final url = Uri.parse('https://image.tmdb.org/t/p/$size/$cleanPath');
         debugPrint("Attempting download backdrop ($size): $url");
 
-        final request = await HttpClient().getUrl(url);
+        final request = await _client.getUrl(url);
         final response = await request.close();
 
         if (response.statusCode == 200) {

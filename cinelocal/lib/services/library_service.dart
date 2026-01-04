@@ -134,6 +134,8 @@ class LibraryService extends ChangeNotifier {
       } catch (e) {
         debugPrint("Error enriching movie ${movie.title}: $e");
       }
+      // Add delay to prevent rate limiting/socket exhaustion
+      await Future.delayed(const Duration(milliseconds: 500));
     }
     await _saveLibrary();
 
@@ -152,6 +154,8 @@ class LibraryService extends ChangeNotifier {
       } catch (e) {
         debugPrint("Error enriching show ${show.title}: $e");
       }
+      // Add delay
+      await Future.delayed(const Duration(milliseconds: 500));
     }
     await _saveLibrary();
   }
@@ -198,8 +202,10 @@ class LibraryService extends ChangeNotifier {
             tmdbId: old.tmdbId,
             posterPath: old.posterPath,
             backdropPath: old.backdropPath,
+            logoPath: old.logoPath,
             overview: old.overview,
             rating: old.rating,
+            cast: old.cast,
             episodes: mergedEps,
           );
         }
