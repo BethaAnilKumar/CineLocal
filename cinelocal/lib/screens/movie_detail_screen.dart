@@ -38,6 +38,10 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.space): () {
@@ -48,13 +52,17 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         autofocus: true,
         child: Scaffold(
           extendBodyBehindAppBar: true,
-          backgroundColor: Theme.of(
-            context,
-          ).scaffoldBackgroundColor, // Ensure base color
+          backgroundColor: theme.scaffoldBackgroundColor,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
-            leading: const BackButton(),
+            leading: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: CircleAvatar(
+                backgroundColor: Colors.black45,
+                child: const BackButton(color: Colors.white),
+              ),
+            ),
           ),
           body: Stack(
             children: [
@@ -71,63 +79,72 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                 controller: _scrollController,
                 child: Column(
                   children: [
-                    // Spacer for Backdrop visibility
-                    const SizedBox(height: 300),
+                    // Dynamic Spacer to reveal backdrop
+                    SizedBox(height: size.height * 0.45),
 
-                    // Content starts here
+                    // Content Gradient Overlay
                     Container(
-                      // Gradient fade from transparent to solid background
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
+                          end: Alignment.center,
                           colors: [
                             Colors.transparent,
-                            Theme.of(context).scaffoldBackgroundColor,
-                            Theme.of(context).scaffoldBackgroundColor,
+                            theme.scaffoldBackgroundColor,
                           ],
-                          stops: const [0.0, 0.2, 1.0],
+                          stops: const [0.0, 0.4],
                         ),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 48),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Header Row (Poster + Title)
+                            // 1. Poster & Title Row
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                SizedBox(
+                                // Poster
+                                Container(
                                   width: 140,
                                   height: 210,
-                                  child: Card(
-                                    elevation: 12,
-                                    shadowColor: Colors.black54,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black54,
+                                        blurRadius: 16,
+                                        offset: Offset(0, 8),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
                                     child: CachedImage(
                                       path: widget.movie.posterPath,
+                                      fit: BoxFit.cover,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 24),
+                                const SizedBox(width: 20),
+                                // Title & Quick Info
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       Text(
                                         widget.movie.title,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .displayMedium
+                                        style: textTheme.headlineMedium
                                             ?.copyWith(
                                               color: Colors.white,
-                                              fontWeight: FontWeight.bold,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.1,
                                               shadows: [
                                                 const Shadow(
+                                                  blurRadius: 10,
+                                                  color: Colors.black87,
                                                   offset: Offset(0, 2),
-                                                  blurRadius: 4,
-                                                  color: Colors.black,
                                                 ),
                                               ],
                                             ),
@@ -136,46 +153,20 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                       Row(
                                         children: [
                                           if (widget.movie.year != null)
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white12,
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                                border: Border.all(
-                                                  color: Colors.white24,
-                                                ),
-                                              ),
-                                              child: Text(
-                                                '${widget.movie.year}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
+                                            _buildInfoChip(
+                                              context,
+                                              '${widget.movie.year}',
                                             ),
-                                          const SizedBox(width: 12),
+                                          if (widget.movie.year != null &&
+                                              widget.movie.rating != null)
+                                            const SizedBox(width: 8),
                                           if (widget.movie.rating != null)
-                                            Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.star,
-                                                  color: Colors.amber,
-                                                  size: 20,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  '${widget.movie.rating?.toStringAsFixed(1)}',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 16,
-                                                  ),
-                                                ),
-                                              ],
+                                            _buildInfoChip(
+                                              context,
+                                              widget.movie.rating!
+                                                  .toStringAsFixed(1),
+                                              icon: Icons.star_rounded,
+                                              iconColor: Colors.amber,
                                             ),
                                         ],
                                       ),
@@ -187,146 +178,41 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
 
                             const SizedBox(height: 32),
 
-                            // Actions
+                            // 2. Action Buttons
                             Row(
                               children: [
-                                ElevatedButton.icon(
-                                  onPressed: () {
-                                    context.read<PlaybackService>().playVideo(
-                                      widget.movie.path,
-                                    );
-                                  },
-                                  icon: const Icon(Icons.play_arrow),
-                                  label: const Text('Play'),
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 32,
-                                      vertical: 20,
+                                Expanded(
+                                  flex: 2,
+                                  child: FilledButton.icon(
+                                    onPressed: () {
+                                      context.read<PlaybackService>().playVideo(
+                                        widget.movie.path,
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 28,
                                     ),
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: Colors.black,
+                                    label: const Text(
+                                      'Play',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Colors.black,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 16),
-
-                                // More Actions
-                                MenuAnchor(
-                                  builder: (context, controller, child) {
-                                    return OutlinedButton.icon(
-                                      onPressed: () {
-                                        if (controller.isOpen) {
-                                          controller.close();
-                                        } else {
-                                          controller.open();
-                                        }
-                                      },
-                                      icon: const Icon(Icons.more_horiz),
-                                      label: const Text("More"),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 24,
-                                          vertical: 20,
-                                        ),
-                                        foregroundColor: Colors.white,
-                                        side: const BorderSide(
-                                          color: Colors.white30,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  menuChildren: [
-                                    MenuItemButton(
-                                      child: const Text('Open with...'),
-                                      onPressed: () => context
-                                          .read<PlaybackService>()
-                                          .openWith(widget.movie.path),
-                                    ),
-                                    MenuItemButton(
-                                      child: const Text('Select Player...'),
-                                      onPressed: () => context
-                                          .read<PlaybackService>()
-                                          .pickPlayer(widget.movie.path),
-                                    ),
-                                    MenuItemButton(
-                                      child: const Text('Fix Match...'),
-                                      onPressed: () async {
-                                        final result =
-                                            await showDialog<
-                                              Map<String, dynamic>
-                                            >(
-                                              context: context,
-                                              builder: (_) =>
-                                                  ManualSearchDialog(
-                                                    initialQuery:
-                                                        widget.movie.title,
-                                                    type: MediaType.movie,
-                                                  ),
-                                            );
-
-                                        if (result != null && context.mounted) {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'Updating metadata...',
-                                              ),
-                                            ),
-                                          );
-
-                                          try {
-                                            final tmdbId = result['id'];
-                                            final dummy = Movie(
-                                              path: '',
-                                              title: '',
-                                              tmdbId: tmdbId,
-                                            );
-
-                                            final fullData = await context
-                                                .read<TmdbService>()
-                                                .getMovieMetadata(dummy);
-
-                                            if (fullData != null &&
-                                                context.mounted) {
-                                              await context
-                                                  .read<LibraryService>()
-                                                  .updateMovieMetadata(
-                                                    widget.movie,
-                                                    fullData,
-                                                  );
-
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                const SnackBar(
-                                                  content: Text(
-                                                    'Metadata updated!',
-                                                  ),
-                                                ),
-                                              );
-                                              // if (context.mounted) Navigator.pop(context); // Already popped dialog
-                                            }
-                                          } catch (e) {
-                                            debugPrint("Update error: $e");
-                                            if (context.mounted) {
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    'Update failed: $e',
-                                                  ),
-                                                ),
-                                              );
-                                            }
-                                          }
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(width: 16),
+                                const SizedBox(width: 12),
 
                                 // Watch Toggle
                                 Consumer<WatchStateService>(
@@ -335,62 +221,134 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                       widget.movie.path,
                                     );
                                     return IconButton.filledTonal(
+                                      onPressed: () => watchState.toggleWatched(
+                                        widget.movie.path,
+                                      ),
                                       icon: Icon(
                                         isWatched
                                             ? Icons.check
-                                            : Icons.check_circle_outline,
+                                            : Icons.add_rounded,
+                                        size: 24,
                                       ),
                                       tooltip: isWatched
                                           ? 'Mark as Unwatched'
                                           : 'Mark as Watched',
                                       style: IconButton.styleFrom(
+                                        padding: const EdgeInsets.all(16),
                                         backgroundColor: isWatched
                                             ? Colors.green.withOpacity(0.2)
                                             : Colors.white10,
                                         foregroundColor: isWatched
                                             ? Colors.green
                                             : Colors.white,
-                                        padding: const EdgeInsets.all(16),
-                                      ),
-                                      onPressed: () => watchState.toggleWatched(
-                                        widget.movie.path,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
                                       ),
                                     );
                                   },
                                 ),
+                                const SizedBox(width: 12),
+
+                                // More Menu
+                                MenuAnchor(
+                                  builder: (context, controller, child) {
+                                    return IconButton.filledTonal(
+                                      onPressed: () {
+                                        if (controller.isOpen) {
+                                          controller.close();
+                                        } else {
+                                          controller.open();
+                                        }
+                                      },
+                                      icon: const Icon(
+                                        Icons.more_vert_rounded,
+                                        size: 24,
+                                      ),
+                                      tooltip: 'More options',
+                                      style: IconButton.styleFrom(
+                                        padding: const EdgeInsets.all(16),
+                                        backgroundColor: Colors.white10,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  menuChildren: [
+                                    MenuItemButton(
+                                      leadingIcon: const Icon(
+                                        Icons.open_in_new_rounded,
+                                      ),
+                                      child: const Text('Open with...'),
+                                      onPressed: () => context
+                                          .read<PlaybackService>()
+                                          .openWith(widget.movie.path),
+                                    ),
+                                    MenuItemButton(
+                                      leadingIcon: const Icon(
+                                        Icons.video_settings_rounded,
+                                      ),
+                                      child: const Text('Select Player...'),
+                                      onPressed: () => context
+                                          .read<PlaybackService>()
+                                          .pickPlayer(widget.movie.path),
+                                    ),
+                                    const PopupMenuDivider(),
+                                    MenuItemButton(
+                                      leadingIcon: const Icon(
+                                        Icons.edit_rounded,
+                                      ),
+                                      child: const Text('Fix Match...'),
+                                      onPressed: _openFixMatchDialog,
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
+
                             const SizedBox(height: 32),
 
-                            // Overview
-                            SizedBox(
-                              width: double.infinity,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Overview",
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge
-                                        ?.copyWith(fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    widget.movie.overview ??
-                                        "No overview available.",
-                                    style: Theme.of(context).textTheme.bodyLarge
-                                        ?.copyWith(
-                                          height: 1.6,
-                                          color: Colors.white70,
-                                        ),
-                                  ),
-                                ],
+                            // 3. Overview
+                            if (widget.movie.overview != null &&
+                                widget.movie.overview!.isNotEmpty) ...[
+                              Text(
+                                "Storyline",
+                                style: textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 32),
-                            CastList(cast: widget.movie.cast),
-                            const SizedBox(height: 64), // Bottom padding
+                              const SizedBox(height: 12),
+                              Text(
+                                widget.movie.overview!,
+                                style: textTheme.bodyLarge?.copyWith(
+                                  height: 1.6,
+                                  color: Colors.grey[300],
+                                  fontSize: 16,
+                                ),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
+
+                            // 4. Cast
+                            if (widget.movie.cast.isNotEmpty) ...[
+                              Text(
+                                "Top Cast",
+                                style: textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              CastList(cast: widget.movie.cast),
+                              const SizedBox(height: 32),
+                            ],
                           ],
                         ),
                       ),
@@ -403,5 +361,83 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildInfoChip(
+    BuildContext context,
+    String label, {
+    IconData? icon,
+    Color? iconColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white12,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: iconColor ?? Colors.white70),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openFixMatchDialog() async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => ManualSearchDialog(
+        initialQuery: widget.movie.title,
+        type: MediaType.movie,
+      ),
+    );
+
+    if (result != null && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Updating metadata...')));
+
+      try {
+        final tmdbId = result['id'];
+        final dummy = Movie(path: '', title: '', tmdbId: tmdbId);
+
+        final fullData = await context.read<TmdbService>().getMovieMetadata(
+          dummy,
+        );
+
+        if (fullData != null && mounted) {
+          await context.read<LibraryService>().updateMovieMetadata(
+            widget.movie,
+            fullData,
+          );
+
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Metadata updated!')));
+          }
+        }
+      } catch (e) {
+        debugPrint("Update error: $e");
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+        }
+      }
+    }
   }
 }

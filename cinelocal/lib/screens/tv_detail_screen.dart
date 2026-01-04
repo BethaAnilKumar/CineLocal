@@ -55,13 +55,13 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final episodes = _seasons[_selectedSeason] ?? [];
+    final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
 
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.space): () {
-          // Play first episode of selected season? Or play next unwatched?
-          // "Play" button usually plays first item or continues.
-          // For now, let's just pick the first episode of the selected season to be safe/simple
           if (episodes.isNotEmpty) {
             context.read<PlaybackService>().playVideo(episodes.first.path);
           }
@@ -71,13 +71,23 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
         autofocus: true,
         child: Scaffold(
           extendBodyBehindAppBar: true,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          backgroundColor: theme.scaffoldBackgroundColor,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
-            leading: const BackButton(),
+            leading: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: CircleAvatar(
+                backgroundColor: Colors.black45,
+                child: const BackButton(color: Colors.white),
+              ),
+            ),
             actions: [
               PopupMenuButton<String>(
+                icon: const CircleAvatar(
+                  backgroundColor: Colors.black45,
+                  child: Icon(Icons.more_vert, color: Colors.white),
+                ),
                 itemBuilder: (context) => [
                   const PopupMenuItem(
                     value: 'fix_match',
@@ -86,58 +96,16 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
                 ],
                 onSelected: (value) async {
                   if (value == 'fix_match') {
-                    final result = await showDialog<Map<String, dynamic>>(
-                      context: context,
-                      builder: (_) => ManualSearchDialog(
-                        initialQuery: widget.show.title,
-                        type: MediaType.tv,
-                      ),
-                    );
-
-                    if (result != null && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Updating metadata...')),
-                      );
-
-                      try {
-                        final dummyWithEps = TVShow(
-                          path: widget.show.path,
-                          title: '',
-                          tmdbId: result['id'],
-                          episodes: widget.show.episodes,
-                        );
-
-                        final fullData = await context
-                            .read<TmdbService>()
-                            .getShowMetadata(dummyWithEps);
-
-                        if (fullData != null && context.mounted) {
-                          await context
-                              .read<LibraryService>()
-                              .updateShowMetadata(widget.show, fullData);
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Metadata updated!')),
-                          );
-                          if (context.mounted) Navigator.pop(context);
-                        }
-                      } catch (e) {
-                        debugPrint("Update error: $e");
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Update failed: $e')),
-                          );
-                        }
-                      }
-                    }
+                    _openFixMatchDialog();
                   }
                 },
               ),
+              const SizedBox(width: 8),
             ],
           ),
-
           body: Stack(
             children: [
+              // Parallax Backdrop
               ParallaxBackdrop(
                 scrollController: _scrollController,
                 path: widget.show.backdropPath ?? widget.show.posterPath,
@@ -149,131 +117,159 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
                 controller: _scrollController,
                 child: Column(
                   children: [
-                    const SizedBox(height: 300),
+                    // Dynamic Spacer
+                    SizedBox(height: size.height * 0.45),
+
                     Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
+                          end: Alignment.center,
                           colors: [
                             Colors.transparent,
-                            Theme.of(context).scaffoldBackgroundColor,
-                            Theme.of(context).scaffoldBackgroundColor,
+                            theme.scaffoldBackgroundColor,
                           ],
-                          stops: const [0.0, 0.2, 1.0],
+                          stops: const [0.0, 0.4],
                         ),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 0.0,
-                        ), // Use 0 here but padding in children?
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 48),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Header Content
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24.0,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  SizedBox(
-                                    width: 140,
-                                    height: 210,
-                                    child: Card(
-                                      elevation: 12,
-                                      shadowColor: Colors.black54,
-                                      child: CachedImage(
-                                        path: widget.show.posterPath,
+                            // 1. Header Content (Poster + Title)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                // Poster
+                                Container(
+                                  width: 140,
+                                  height: 210,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black54,
+                                        blurRadius: 16,
+                                        offset: Offset(0, 8),
                                       ),
+                                    ],
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: CachedImage(
+                                      path: widget.show.posterPath,
+                                      fit: BoxFit.cover,
                                     ),
                                   ),
-                                  const SizedBox(width: 24),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          widget.show.title,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .displayMedium
-                                              ?.copyWith(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                shadows: [
-                                                  const Shadow(
-                                                    offset: Offset(0, 2),
-                                                    blurRadius: 4,
-                                                    color: Colors.black,
-                                                  ),
-                                                ],
-                                              ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        if (widget.show.year != null)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
+                                ),
+                                const SizedBox(width: 20),
+                                // Title & Quick Info
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        widget.show.title,
+                                        style: textTheme.headlineMedium
+                                            ?.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.1,
+                                              shadows: [
+                                                const Shadow(
+                                                  blurRadius: 10,
+                                                  color: Colors.black87,
+                                                  offset: Offset(0, 2),
+                                                ),
+                                              ],
                                             ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white12,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              border: Border.all(
-                                                color: Colors.white24,
-                                              ),
-                                            ),
-                                            child: Text(
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          if (widget.show.year != null)
+                                            _buildInfoChip(
+                                              context,
                                               '${widget.show.year}',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                              ),
                                             ),
+                                          if (widget.show.year != null &&
+                                              widget.show.rating != null)
+                                            const SizedBox(width: 8),
+                                          if (widget.show.rating != null)
+                                            _buildInfoChip(
+                                              context,
+                                              widget.show.rating!
+                                                  .toStringAsFixed(1),
+                                              icon: Icons.star_rounded,
+                                              iconColor: Colors.amber,
+                                            ),
+                                          const SizedBox(width: 8),
+                                          _buildInfoChip(
+                                            context,
+                                            '${_seasons.length} Seasons',
                                           ),
-                                      ],
-                                    ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
 
                             const SizedBox(height: 32),
 
-                            // Season Selector
-                            SizedBox(
-                              height: 50,
-                              child: ListView.separated(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
+                            // 2. Overview
+                            if (widget.show.overview != null &&
+                                widget.show.overview!.isNotEmpty) ...[
+                              Text(
+                                widget.show.overview!,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodyLarge?.copyWith(
+                                  height: 1.6,
+                                  color: Colors.grey[300],
+                                  fontSize: 16,
                                 ),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
+
+                            // 3. Season Selector
+                            SizedBox(
+                              height: 48,
+                              child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: _seasonNumbers.length,
                                 separatorBuilder: (_, __) =>
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: 12),
                                 itemBuilder: (context, index) {
                                   final s = _seasonNumbers[index];
                                   final isSelected = s == _selectedSeason;
-                                  return ChoiceChip(
+                                  return FilterChip(
                                     label: Text('Season $s'),
                                     selected: isSelected,
                                     onSelected: (val) {
                                       if (val)
                                         setState(() => _selectedSeason = s);
                                     },
-                                    // Make chips pop a bit
-                                    selectedColor: Theme.of(
-                                      context,
-                                    ).colorScheme.primary.withOpacity(0.2),
-                                    side: BorderSide(
+                                    showCheckmark: false,
+                                    labelStyle: TextStyle(
                                       color: isSelected
-                                          ? Theme.of(
-                                              context,
-                                            ).colorScheme.primary
-                                          : Colors.white24,
+                                          ? Colors.black
+                                          : Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    backgroundColor: Colors.white10,
+                                    selectedColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                      side: BorderSide.none,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 4,
                                     ),
                                   );
                                 },
@@ -282,163 +278,46 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
 
                             const SizedBox(height: 24),
 
-                            // Episode List
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16.0,
-                              ),
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                padding: EdgeInsets.zero,
-                                itemCount: episodes.length,
-                                itemBuilder: (context, index) {
-                                  final ep = episodes[index];
-                                  return Consumer<WatchStateService>(
-                                    builder: (context, watchState, _) {
-                                      final isWatched = watchState.isWatched(
-                                        ep.path,
-                                      );
-                                      return Card(
-                                        color: isWatched
-                                            ? Colors.white.withOpacity(0.05)
-                                            : null,
-                                        elevation: isWatched ? 0 : 2,
-                                        margin: const EdgeInsets.only(
-                                          bottom: 12,
-                                        ),
-                                        child: InkWell(
-                                          onTap: () => context
-                                              .read<PlaybackService>()
-                                              .playVideo(ep.path),
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(8.0),
-                                            child: Row(
-                                              children: [
-                                                SizedBox(
-                                                  width: 120,
-                                                  height: 68,
-                                                  child: ClipRRect(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          4,
-                                                        ),
-                                                    child: CachedImage(
-                                                      path: ep.stillPath,
-                                                      fit: BoxFit.cover,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 16),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        '${ep.episodeNumber}. ${ep.title}',
-                                                        style: const TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 16,
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                      ),
-                                                      if (ep.overview != null)
-                                                        Text(
-                                                          ep.overview!,
-                                                          maxLines: 2,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: Theme.of(context)
-                                                              .textTheme
-                                                              .bodySmall
-                                                              ?.copyWith(
-                                                                color: Colors
-                                                                    .white60,
-                                                              ),
-                                                        ),
-                                                    ],
-                                                  ),
-                                                ),
-
-                                                IconButton(
-                                                  icon: const Icon(
-                                                    Icons.play_arrow,
-                                                  ),
-                                                  onPressed: () => context
-                                                      .read<PlaybackService>()
-                                                      .playVideo(ep.path),
-                                                ),
-                                                PopupMenuButton<String>(
-                                                  icon: const Icon(
-                                                    Icons.more_vert,
-                                                  ),
-                                                  itemBuilder: (context) => [
-                                                    const PopupMenuItem(
-                                                      value: 'open_with',
-                                                      child: Text(
-                                                        'Open with...',
-                                                      ),
-                                                    ),
-                                                    const PopupMenuItem(
-                                                      value: 'select_player',
-                                                      child: Text(
-                                                        'Select Player...',
-                                                      ),
-                                                    ),
-                                                  ],
-                                                  onSelected: (value) {
-                                                    if (value == 'open_with') {
-                                                      context
-                                                          .read<
-                                                            PlaybackService
-                                                          >()
-                                                          .openWith(ep.path);
-                                                    } else if (value ==
-                                                        'select_player') {
-                                                      context
-                                                          .read<
-                                                            PlaybackService
-                                                          >()
-                                                          .pickPlayer(ep.path);
-                                                    }
-                                                  },
-                                                ),
-
-                                                IconButton(
-                                                  icon: Icon(
-                                                    isWatched
-                                                        ? Icons.check
-                                                        : Icons.circle_outlined,
-                                                    color: isWatched
-                                                        ? Colors.green
-                                                        : Colors.grey,
-                                                  ),
-                                                  onPressed: () => watchState
-                                                      .toggleWatched(ep.path),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
+                            // 4. Episode List
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: EdgeInsets.zero,
+                              itemCount: episodes.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 16),
+                              itemBuilder: (context, index) {
+                                final ep = episodes[index];
+                                return Consumer<WatchStateService>(
+                                  builder: (context, watchState, _) {
+                                    final isWatched = watchState.isWatched(
+                                      ep.path,
+                                    );
+                                    return _buildEpisodeCard(
+                                      ep,
+                                      isWatched,
+                                      watchState,
+                                    );
+                                  },
+                                );
+                              },
                             ),
+
                             const SizedBox(height: 32),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24.0,
+
+                            // 5. Cast
+                            if (widget.show.cast.isNotEmpty) ...[
+                              Text(
+                                "Top Cast",
+                                style: textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                               ),
-                              child: CastList(cast: widget.show.cast),
-                            ),
-                            const SizedBox(height: 64),
+                              const SizedBox(height: 16),
+                              CastList(cast: widget.show.cast),
+                              const SizedBox(height: 32),
+                            ],
                           ],
                         ),
                       ),
@@ -451,5 +330,194 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildInfoChip(
+    BuildContext context,
+    String label, {
+    IconData? icon,
+    Color? iconColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white12,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: iconColor ?? Colors.white70),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEpisodeCard(
+    Episode ep,
+    bool isWatched,
+    WatchStateService watchState,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: isWatched ? Colors.white.withOpacity(0.05) : Colors.white10,
+        border: Border.all(color: Colors.white10),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => context.read<PlaybackService>().playVideo(ep.path),
+          child: Row(
+            children: [
+              // Thumbnail
+              SizedBox(
+                width: 140,
+                height: 80,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CachedImage(path: ep.stillPath, fit: BoxFit.cover),
+                    Container(color: Colors.black26),
+                    Center(
+                      child: Icon(
+                        Icons.play_circle_outline,
+                        color: Colors.white70,
+                        size: 32,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Details
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${ep.episodeNumber}. ${ep.title}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      if (ep.overview != null && ep.overview!.isNotEmpty)
+                        Text(
+                          ep.overview!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.white60, fontSize: 13),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Actions
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert, color: Colors.white54),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'toggle_watch',
+                    child: Text(
+                      isWatched ? 'Mark as Unwatched' : 'Mark as Watched',
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'open_with',
+                    child: Text('Open with...'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'select_player',
+                    child: Text('Select Player...'),
+                  ),
+                ],
+                onSelected: (value) {
+                  if (value == 'toggle_watch') {
+                    watchState.toggleWatched(ep.path);
+                  } else if (value == 'open_with') {
+                    context.read<PlaybackService>().openWith(ep.path);
+                  } else if (value == 'select_player') {
+                    context.read<PlaybackService>().pickPlayer(ep.path);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFixMatchDialog() async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => ManualSearchDialog(
+        initialQuery: widget.show.title,
+        type: MediaType.tv,
+      ),
+    );
+
+    if (result != null && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Updating metadata...')));
+
+      try {
+        final dummyWithEps = TVShow(
+          path: widget.show.path,
+          title: '',
+          tmdbId: result['id'],
+          episodes: widget.show.episodes,
+        );
+
+        final fullData = await context.read<TmdbService>().getShowMetadata(
+          dummyWithEps,
+        );
+
+        if (fullData != null && mounted) {
+          await context.read<LibraryService>().updateShowMetadata(
+            widget.show,
+            fullData,
+          );
+
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Metadata updated!')));
+          }
+        }
+      } catch (e) {
+        debugPrint("Update error: $e");
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+        }
+      }
+    }
   }
 }

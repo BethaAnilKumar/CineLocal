@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/cache_service.dart';
 
-class BackdropImage extends StatelessWidget {
+class BackdropImage extends StatefulWidget {
   final String? path;
   final int? tmdbId;
   final String type; // 'movie' or 'tv'
@@ -20,17 +20,46 @@ class BackdropImage extends StatelessWidget {
   });
 
   @override
+  State<BackdropImage> createState() => _BackdropImageState();
+}
+
+class _BackdropImageState extends State<BackdropImage> {
+  Future<File?>? _backdropFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBackdrop();
+  }
+
+  @override
+  void didUpdateWidget(BackdropImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.path != oldWidget.path || widget.tmdbId != oldWidget.tmdbId) {
+      _loadBackdrop();
+    }
+  }
+
+  void _loadBackdrop() {
+    if (widget.path == null || widget.tmdbId == null) {
+      _backdropFuture = null;
+      return;
+    }
+    _backdropFuture = context.read<CacheService>().getBackdropFile(
+      widget.path!,
+      widget.type,
+      widget.tmdbId!,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (path == null || tmdbId == null) {
+    if (widget.path == null || widget.tmdbId == null) {
       return _buildPlaceholder(context);
     }
 
     return FutureBuilder<File?>(
-      future: context.read<CacheService>().getBackdropFile(
-        path!,
-        type,
-        tmdbId!,
-      ),
+      future: _backdropFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.done &&
             snapshot.data != null) {
@@ -39,10 +68,10 @@ class BackdropImage extends StatelessWidget {
             children: [
               Image.file(
                 snapshot.data!,
-                fit: fit,
+                fit: widget.fit,
                 errorBuilder: (_, __, ___) => _buildPlaceholder(context),
               ),
-              if (showOverlay)
+              if (widget.showOverlay)
                 Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(

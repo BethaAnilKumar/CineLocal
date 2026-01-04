@@ -11,8 +11,12 @@ import '../widgets/media_card.dart';
 
 enum SortOption { titleAz, yearNewOld, yearOldNew }
 
+enum LibraryFilter { all, movies, tvShows }
+
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final LibraryFilter filter;
+
+  const HomeScreen({super.key, this.filter = LibraryFilter.all});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -33,7 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cine Local'),
+        title: Text(_getTitle()),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
@@ -132,7 +136,18 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           // Filter and Sort
-          List<MediaItem> allItems = [...library.movies, ...library.shows];
+          List<MediaItem> allItems = [];
+          switch (widget.filter) {
+            case LibraryFilter.movies:
+              allItems = [...library.movies];
+              break;
+            case LibraryFilter.tvShows:
+              allItems = [...library.shows];
+              break;
+            case LibraryFilter.all:
+              allItems = [...library.movies, ...library.shows];
+              break;
+          }
 
           if (_searchQuery.isNotEmpty) {
             final q = _searchQuery.toLowerCase();
@@ -151,6 +166,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 return (a.year ?? 0).compareTo(b.year ?? 0);
             }
           });
+
+          if (allItems.isEmpty) {
+            return Center(
+              child: Text('No ${_getTitle().toLowerCase()} found.'),
+            );
+          }
 
           return GridView.builder(
             padding: const EdgeInsets.all(16),
@@ -189,5 +210,16 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
     );
+  }
+
+  String _getTitle() {
+    switch (widget.filter) {
+      case LibraryFilter.movies:
+        return 'Movies';
+      case LibraryFilter.tvShows:
+        return 'TV Shows';
+      case LibraryFilter.all:
+        return 'Cine Local';
+    }
   }
 }

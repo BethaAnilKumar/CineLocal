@@ -14,15 +14,10 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   int _selectedIndex = 0;
 
-  // Note: For "Files" we might just show a placeholder or a simple file browser in future.
-  // For now, let's just have Home and Settings.
-  // User Prompt: "Sidebar: Home, Library, Files, Settings".
-  // "Library" and "Home" might be redundant or Home = Dashboard, Library = Grid?
-  // Our HomeScreen IS the Library grid currently.
-  // Let's map:
-  // 0: Home (Library Grid)
-  // 1: Files (Placeholder / Folder list?)
-  // 2: Settings
+  // 0: Home (All)
+  // 1: Movies
+  // 2: TV Shows
+  // 3: Settings
 
   @override
   Widget build(BuildContext context) {
@@ -43,16 +38,37 @@ class _MainLayoutState extends State<MainLayout> {
               child: IndexedStack(
                 index: _selectedIndex,
                 children: [
+                  // 0: Home (All)
                   Navigator(
                     key: const ValueKey('HomeNavigator'),
                     onGenerateRoute: (settings) {
                       return MaterialPageRoute(
-                        builder: (_) => const HomeScreen(),
+                        builder: (_) => HomeScreen(filter: LibraryFilter.all),
                       );
                     },
-                  ), // 0
-                  const Center(child: Text("Files View (Coming Soon)")), // 1
-                  const SettingsScreen(), // 2
+                  ),
+                  // 1: Movies
+                  Navigator(
+                    key: const ValueKey('MoviesNavigator'),
+                    onGenerateRoute: (settings) {
+                      return MaterialPageRoute(
+                        builder: (_) =>
+                            HomeScreen(filter: LibraryFilter.movies),
+                      );
+                    },
+                  ),
+                  // 2: TV Shows
+                  Navigator(
+                    key: const ValueKey('ShowsNavigator'),
+                    onGenerateRoute: (settings) {
+                      return MaterialPageRoute(
+                        builder: (_) =>
+                            HomeScreen(filter: LibraryFilter.tvShows),
+                      );
+                    },
+                  ),
+                  // 3: Settings
+                  const SettingsScreen(),
                 ],
               ),
             ),

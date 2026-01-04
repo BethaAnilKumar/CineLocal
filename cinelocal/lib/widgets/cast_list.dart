@@ -14,13 +14,6 @@ class CastList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          child: Text(
-            "Cast & Crew",
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
         SizedBox(
           height: 120, // Height for avatar + name + character
           child: ListView.separated(

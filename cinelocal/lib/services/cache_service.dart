@@ -65,6 +65,8 @@ class CacheService {
     return null;
   }
 
+  final Map<String, Future<File?>> _pendingBackdropDownloads = {};
+
   /// Downloads and caches a high-quality backdrop.
   /// Tries 'original', then 'w1280', then 'w780'.
   Future<File?> getBackdropFile(String path, String type, int tmdbId) async {
@@ -79,6 +81,24 @@ class CacheService {
       return file;
     }
 
+    // Check if download is already in progress
+    if (_pendingBackdropDownloads.containsKey(filename)) {
+      return _pendingBackdropDownloads[filename];
+    }
+
+    final future = _downloadBackdrop(cleanPath, filename, file);
+    _pendingBackdropDownloads[filename] = future;
+
+    return future.whenComplete(() {
+      _pendingBackdropDownloads.remove(filename);
+    });
+  }
+
+  Future<File?> _downloadBackdrop(
+    String cleanPath,
+    String filename,
+    File file,
+  ) async {
     // Ensure directory exists
     await file.parent.create(recursive: true);
 

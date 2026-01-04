@@ -48,8 +48,9 @@ class Sidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               children: [
                 _buildNavItem(context, 0, Icons.home_filled, "Home"),
-                _buildNavItem(context, 1, Icons.folder_copy, "Files"),
-                _buildNavItem(context, 2, Icons.settings, "Settings"),
+                _buildNavItem(context, 1, Icons.movie, "Movies"),
+                _buildNavItem(context, 2, Icons.tv, "TV Shows"),
+                _buildNavItem(context, 3, Icons.settings, "Settings"),
               ],
             ),
           ),
