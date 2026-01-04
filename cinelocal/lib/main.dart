@@ -90,10 +90,27 @@ class CineLocalApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.dark,
         useMaterial3: true,
+        scaffoldBackgroundColor: Colors.black,
+        primaryColor: const Color(0xFFFF5200), // Cinematic Orange
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
+          seedColor: const Color(0xFFFF5200),
           brightness: Brightness.dark,
-          surface: const Color(0xFF121212), // Deep dark background
+          surface: const Color(0xFF1C1C1E), // Apple-style Dark Grey
+          background: Colors.black,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.black,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+          ),
+        ),
+        textTheme: const TextTheme(
+          bodyMedium: TextStyle(color: Color(0xFFE5E5E5)),
         ),
       ),
       home: const MainLayout(),

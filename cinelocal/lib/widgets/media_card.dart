@@ -31,18 +31,21 @@ class _MediaCardState extends State<MediaCard> {
           transformAlignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
+            border: _isHovered
+                ? Border.all(color: Colors.white, width: 2.5)
+                : Border.all(color: Colors.white10, width: 0.5),
             boxShadow: _isHovered
                 ? [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.5),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
                     ),
                   ]
                 : [],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12), // Match decoration
+            borderRadius: BorderRadius.circular(9.5), // Inner radius (12 - 2.5)
             child: Stack(
               children: [
                 Positioned.fill(
@@ -57,54 +60,64 @@ class _MediaCardState extends State<MediaCard> {
                   left: 0,
                   right: 0,
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
-                        colors: [Colors.black87, Colors.transparent],
+                        colors: [
+                          Colors.black.withOpacity(0.9),
+                          Colors.black.withOpacity(0.0),
+                        ],
+                        stops: const [0.0, 0.8],
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 30, 10, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           widget.item.title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
+                            height: 1.2,
                           ),
                         ),
-                        if (widget.item.year != null)
+                        if (widget.item.year != null) ...[
+                          const SizedBox(height: 4),
                           Text(
                             '${widget.item.year}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.white70,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white.withOpacity(0.7),
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
                 ),
-                // TV Tag
+                // TV Tag - Glassmorphism
                 if (widget.item is TVShow)
                   Positioned(
                     top: 8,
                     right: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                        horizontal: 8,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(4),
+                        color: Colors.black.withOpacity(0.6),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24, width: 0.5),
                       ),
                       child: const Text(
                         "TV",
@@ -112,6 +125,7 @@ class _MediaCardState extends State<MediaCard> {
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ),

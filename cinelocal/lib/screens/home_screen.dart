@@ -37,69 +37,118 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_getTitle()),
+        title: Text(
+          _getTitle(),
+          style: const TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1.0,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: false,
+        titleSpacing: 24,
+        toolbarHeight: 80,
+        backgroundColor: Colors.transparent,
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
+          preferredSize: const Size.fromHeight(70),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: const InputDecoration(
-                      hintText: 'Search Library...',
-                      prefixIcon: Icon(Icons.search),
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16),
-                      filled: true,
-                      fillColor: Colors.black12,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: Colors.white10),
                     ),
-                    onChanged: (val) => setState(() => _searchQuery = val),
+                    child: TextField(
+                      controller: _searchController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        hintText: 'Search Library...',
+                        hintStyle: TextStyle(color: Colors.white38),
+                        prefixIcon: Icon(Icons.search, color: Colors.white54),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                        isDense: true,
+                      ),
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
-                DropdownButton<SortOption>(
-                  value: _sortOption,
-                  dropdownColor: const Color(0xFF2C2C2C),
-                  underline: Container(),
-                  items: const [
-                    DropdownMenuItem(
-                      value: SortOption.titleAz,
-                      child: Text('A-Z'),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.white10),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<SortOption>(
+                      value: _sortOption,
+                      dropdownColor: const Color(0xFF1C1C1E),
+                      icon: const Icon(Icons.sort, color: Colors.white70),
+                      style: const TextStyle(color: Colors.white),
+                      items: const [
+                        DropdownMenuItem(
+                          value: SortOption.titleAz,
+                          child: Text('A-Z'),
+                        ),
+                        DropdownMenuItem(
+                          value: SortOption.yearNewOld,
+                          child: Text('Year (New)'),
+                        ),
+                        DropdownMenuItem(
+                          value: SortOption.yearOldNew,
+                          child: Text('Year (Old)'),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => _sortOption = val);
+                      },
                     ),
-                    DropdownMenuItem(
-                      value: SortOption.yearNewOld,
-                      child: Text('Year (New)'),
-                    ),
-                    DropdownMenuItem(
-                      value: SortOption.yearOldNew,
-                      child: Text('Year (Old)'),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _sortOption = val);
-                  },
+                  ),
                 ),
               ],
             ),
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              context.read<LibraryService>().refreshLibrary();
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              );
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 24.0),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(
+                    Icons.refresh_rounded,
+                    color: Colors.white70,
+                  ),
+                  tooltip: 'Refresh Library',
+                  onPressed: () {
+                    context.read<LibraryService>().refreshLibrary();
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.settings_rounded,
+                    color: Colors.white70,
+                  ),
+                  tooltip: 'Settings',
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
