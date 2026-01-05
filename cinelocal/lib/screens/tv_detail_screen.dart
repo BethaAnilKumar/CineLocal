@@ -12,6 +12,8 @@ import '../services/library_service.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/manual_search_dialog.dart';
 import '../models/media_item.dart'; // MediaType
+import '../widgets/media_badges.dart';
+import '../widgets/info_chip.dart';
 
 class TVDetailScreen extends StatefulWidget {
   final TVShow show;
@@ -203,29 +205,37 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
                                               ),
                                         ),
                                       const SizedBox(height: 12),
-                                      Row(
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
                                         children: [
                                           if (widget.show.year != null)
-                                            _buildInfoChip(
-                                              context,
-                                              '${widget.show.year}',
-                                            ),
+                                            InfoChip('${widget.show.year}'),
                                           if (widget.show.year != null &&
                                               widget.show.rating != null)
-                                            const SizedBox(width: 8),
-                                          if (widget.show.rating != null)
-                                            _buildInfoChip(
-                                              context,
-                                              widget.show.rating!
-                                                  .toStringAsFixed(1),
-                                              icon: Icons.star_rounded,
-                                              iconColor: Colors.amber,
-                                            ),
-                                          const SizedBox(width: 8),
-                                          _buildInfoChip(
-                                            context,
+                                            // Note: Wrap handles spacing via 'spacing', so explicit SizedBox is not needed unless desired for semantic grouping
+                                            // but standard Wrap flows items evenly. I will remove explicit SizedBox.
+                                            if (widget.show.rating != null)
+                                              InfoChip(
+                                                widget.show.rating!
+                                                    .toStringAsFixed(1),
+                                                icon: Icons.star_rounded,
+                                                iconColor: Colors.amber,
+                                              ),
+                                          InfoChip(
                                             '${_seasons.length} Seasons',
                                           ),
+                                          if (widget.show.episodes.isNotEmpty)
+                                            MediaBadges(
+                                              path: widget
+                                                  .show
+                                                  .episodes
+                                                  .first
+                                                  .path,
+                                            ),
                                         ],
                                       ),
                                     ],
@@ -234,7 +244,7 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
                               ],
                             ),
 
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 16),
 
                             // 2. Overview
                             if (widget.show.overview != null &&
@@ -344,39 +354,6 @@ class _TVDetailScreenState extends State<TVDetailScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoChip(
-    BuildContext context,
-    String label, {
-    IconData? icon,
-    Color? iconColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white12,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: iconColor ?? Colors.white70),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }

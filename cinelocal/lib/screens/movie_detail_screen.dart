@@ -11,6 +11,8 @@ import '../services/library_service.dart'; // Need LibraryService
 import '../services/tmdb_service.dart';
 import '../widgets/manual_search_dialog.dart';
 import '../models/media_item.dart'; // MediaType
+import '../widgets/media_badges.dart';
+import '../widgets/info_chip.dart';
 
 class MovieDetailScreen extends StatefulWidget {
   final Movie movie;
@@ -166,24 +168,23 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                               ),
                                         ),
                                       const SizedBox(height: 12),
-                                      Row(
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
                                         children: [
                                           if (widget.movie.year != null)
-                                            _buildInfoChip(
-                                              context,
-                                              '${widget.movie.year}',
-                                            ),
-                                          if (widget.movie.year != null &&
-                                              widget.movie.rating != null)
-                                            const SizedBox(width: 8),
+                                            InfoChip('${widget.movie.year}'),
                                           if (widget.movie.rating != null)
-                                            _buildInfoChip(
-                                              context,
+                                            InfoChip(
                                               widget.movie.rating!
                                                   .toStringAsFixed(1),
                                               icon: Icons.star_rounded,
                                               iconColor: Colors.amber,
                                             ),
+                                          MediaBadges(path: widget.movie.path),
                                         ],
                                       ),
                                     ],
@@ -191,8 +192,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                 ),
                               ],
                             ),
-
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 16),
 
                             // 2. Action Buttons
                             Row(
@@ -375,39 +375,6 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoChip(
-    BuildContext context,
-    String label, {
-    IconData? icon,
-    Color? iconColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white12,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: iconColor ?? Colors.white70),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }

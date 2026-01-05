@@ -10,6 +10,7 @@ import 'services/cache_service.dart';
 import 'services/tmdb_service.dart';
 import 'services/watch_state_service.dart';
 import 'services/playback_service.dart';
+import 'services/media_badge_service.dart';
 import 'screens/main_layout.dart';
 
 void main() async {
@@ -73,6 +74,7 @@ void main() async {
         ProxyProvider<SettingsService, PlaybackService>(
           update: (_, settings, __) => PlaybackService(settings),
         ),
+        Provider(create: (_) => MediaBadgeService()),
       ],
       child: const CineLocalApp(),
     ),
